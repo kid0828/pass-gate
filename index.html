@@ -242,7 +242,19 @@ function initGis(){if(gisReady||!window.google?.accounts?.id)return gisReady;
   google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,hd:SCHOOL,auto_select:false,use_fedcm_for_prompt:true,use_fedcm_for_button:true,
     callback:r=>{close();warn('로그인 중…');auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(authErr)}});
   return gisReady=true}
+const UA=navigator.userAgent;
+const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|whale.*inapp|; wv\)/i.test(UA);
+function openOutside(){const u=location.href;
+  if(/KAKAOTALK/i.test(UA)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);return}
+  if(/Android/i.test(UA)){location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';return}
+  navigator.clipboard?.writeText(u).then(()=>note('주소를 복사했어요. Safari를 열고 붙여 넣어 주세요.'),()=>{})}
 const login=()=>{
+  if(inApp){dc.className='pi hand';dc.style.background='var(--yel)';
+    dc.innerHTML=`<h3>다른 브라우저로 열어 주세요</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 6px">카카오톡·네이버 같은 앱 안에서는 구글 로그인이 막혀 있어요. <b>Chrome</b>(아이폰은 <b>Safari</b>)으로 열어야 로그인할 수 있어요.</p>
+    <p style="font-family:'Noto Sans KR',sans-serif;font-size:14px;margin:0 0 6px">버튼이 안 되면 화면 오른쪽 위(또는 아래) <b>⋮</b>·<b>공유</b> 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</p>
+    <button class="btn main" data-a="out">${/iPhone|iPad/i.test(UA)?'주소 복사하기':'Chrome으로 열기'}</button>
+    <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
+    dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();if(a==='out')openOutside()};return}
   dc.className='pi hand';dc.style.background='var(--yel)';
   dc.innerHTML=`<h3>선생님 로그인</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 16px">학교 구글 계정(@${SCHOOL})으로 로그인해 주세요.</p>
   <div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div><div class="err" id="lerr"></div>
