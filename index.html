@@ -210,15 +210,29 @@ const LK='passes-'+TODAY;
 const warn=(msg,btn)=>{const w=$('#warn');w.hidden=!msg;w.innerHTML='';if(!msg)return;w.append(msg);if(btn){const b=document.createElement('button');b.textContent=btn[0];b.className='btn lite';b.style.marginLeft='10px';b.onclick=btn[1];w.append(b)}};
 const loadLocal=()=>{try{rows=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){rows=[]}render()};
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(rows))}catch(e){}};
-const login=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>note('로그인하지 못했습니다: '+e.code));
+const host=location.hostname;
+const AUTH_MSG={
+  'auth/unauthorized-domain':`로그인 실패: 이 주소(${host})가 Firebase에 등록되지 않았어요. Firebase → 보안 → Authentication → 설정 → 승인된 도메인에 "${host}"를 추가해 주세요.`,
+  'auth/operation-not-allowed':'로그인 실패: Firebase → Authentication → 로그인 방법에서 Google이 "사용 설정"되어 있지 않아요.',
+  'auth/configuration-not-found':'로그인 실패: Firebase → 보안 → Authentication에서 "시작하기"를 누르고 Google 로그인을 켜 주세요.',
+  'auth/operation-not-supported-in-this-environment':'로그인 실패: 파일을 더블클릭해서 열면 로그인이 안 돼요. GitHub 주소(https://...github.io/...)로 열어 주세요.',
+  'auth/network-request-failed':'로그인 실패: 인터넷 연결을 확인해 주세요.',
+  'auth/invalid-api-key':'로그인 실패: index.html의 apiKey 값이 잘못되었어요.'
+};
+const authErr=e=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code))return;
+  if(e.code==='auth/popup-blocked'){warn('팝업이 막혀서 로그인 페이지로 이동합니다…');auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());return}
+  warn(AUTH_MSG[e.code]||('로그인 실패: '+(e.code||e.message)),['다시 로그인',login])};
+const login=()=>{warn('구글 로그인 창을 여는 중… (새 창이 안 보이면 브라우저 팝업 차단을 확인하세요)');
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(authErr)};
 const ready=firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith('여기에')&&window.firebase;
+if(location.protocol==='file:'){setTimeout(()=>warn('파일을 더블클릭해서 열면 로그인이 안 돼요. GitHub 주소(https://...github.io/...)로 열어 주세요.'),0)}
 if(!ready){local=true;warn('Firebase 설정 전이라 이 기기에만 저장됩니다. (index.html의 firebaseConfig를 채워 주세요)');loadLocal()}
 else{
-  firebase.initializeApp(firebaseConfig);fdb=firebase.firestore();auth=firebase.auth();
+  firebase.initializeApp(firebaseConfig);fdb=firebase.firestore();auth=firebase.auth();auth.getRedirectResult().catch(authErr);
   const ub=$('#userBtn');ub.hidden=false;
   auth.onAuthStateChanged(u=>{
     if(unsub){unsub();unsub=null}
-    if(!u){rows=[];render();ub.textContent='구글 로그인';ub.onclick=login;warn('선생님 구글 계정으로 로그인해야 출결을 보고 입력할 수 있어요.',['로그인',login]);return}
+    if(!u){rows=[];render();ub.textContent='구글 로그인';ub.onclick=login;if(!$('#warn').textContent.startsWith('로그인 실패'))warn('선생님 구글 계정으로 로그인해야 출결을 보고 입력할 수 있어요.',['로그인',login]);return}
     ub.textContent=(u.displayName||u.email)+' · 로그아웃';ub.onclick=()=>auth.signOut();warn('');
     unsub=fdb.collection('passes').where('date','==',TODAY).onSnapshot(
       snap=>{rows=snap.docs.map(d=>({...d.data(),id:d.id}));render()},
