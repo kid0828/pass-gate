@@ -240,7 +240,8 @@ Object.assign(AUTH_MSG,{'auth/invalid-credential':'구글 로그인 정보를 �
 const GOOGLE_CLIENT_ID='278771933824-oqhkhsuob3i2p5830i75nmo07t46b436.apps.googleusercontent.com';
 let gisReady=false;
 function initGis(){if(gisReady||!window.google?.accounts?.id)return gisReady;
-  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,hd:SCHOOL,auto_select:false,use_fedcm_for_prompt:true,use_fedcm_for_button:true,
+  const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,hd:SCHOOL,auto_select:false,use_fedcm_for_prompt:true,use_fedcm_for_button:!MOBILE,itp_support:true,
     callback:r=>{close();warn('로그인 중…');auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(authErr)}});
   return gisReady=true}
 const UA=navigator.userAgent;
@@ -259,10 +260,13 @@ const login=()=>{
   dc.className='pi hand';dc.style.background='var(--yel)';
   dc.innerHTML=`<h3>선생님 로그인</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 16px">학교 구글 계정(@${SCHOOL})으로 로그인해 주세요.</p>
   <div id="gbtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light;background:transparent"></div><div class="err" id="lerr"></div>
+  <p style="font-family:'Noto Sans KR',sans-serif;font-size:14px;margin:14px 0 6px;text-align:center">버튼이 눌러지지 않으면</p><button class="btn lite" style="width:100%;min-height:44px" data-a="alt">다른 방법으로 로그인</button>
   <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
-  dlg.classList.add('on');dc.onclick=e=>{if(e.target.dataset.a==='x')close()};
+  dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();
+    if(a==='alt'){const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({hd:SCHOOL,prompt:'select_account'});
+      auth.signInWithPopup(pv).then(close).catch(x=>{if(x.code==='auth/popup-blocked'){$('#lerr').textContent='이 방법도 막혔어요. 화면을 새로고침한 뒤 위의 구글 버튼을 다시 눌러 주세요.'}else if(!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(x.code)){$('#lerr').textContent=AUTH_MSG[x.code]||('로그인 실패: '+x.code)}})}};
   if(GOOGLE_CLIENT_ID.startsWith('여기에')){$('#lerr').textContent='index.html의 GOOGLE_CLIENT_ID를 채워 주세요.';return}
-  const draw=(n=0)=>{if(initGis()){google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:260})}
+  const draw=(n=0)=>{if(initGis()){google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:260});try{google.accounts.id.prompt()}catch(e){}}
     else if(n<20)setTimeout(()=>draw(n+1),300);else $('#lerr').textContent='구글 로그인 버튼을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'};
   draw();
 };
