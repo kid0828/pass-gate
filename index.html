@@ -179,6 +179,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 6
 <div class="dlg" id="dlg"><div class="pi" id="dlgCard" role="dialog" aria-modal="true"></div></div>
 <div class="note" id="note"></div>
 
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -234,9 +235,24 @@ const authErr=e=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'
   warn(AUTH_MSG[e.code]||('로그인 실패: '+(e.code||e.message)),['다시 로그인',login])};
 const SCHOOL='hyewon.sen.hs.kr';
 const isSchool=u=>!!u&&(u.email||'').toLowerCase().endsWith('@'+SCHOOL);
-const login=()=>{warn('학교 구글 계정 선택 창을 여는 중… (창이 안 보이면 팝업 차단을 확인하세요)');
-  const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({hd:SCHOOL,prompt:'select_account'});
-  auth.signInWithPopup(pv).catch(authErr)};
+Object.assign(AUTH_MSG,{'auth/invalid-credential':'구글 로그인 정보를 확인하지 못했어요. 웹 클라이언트 ID가 Firebase의 Google 로그인 설정과 같은지 확인해 주세요.','auth/invalid-idp-response':'구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.'});
+const GOOGLE_CLIENT_ID='278771933824-oqhkhsuob3i2p5830i75nmo07t46b436.apps.googleusercontent.com';
+let gisReady=false;
+function initGis(){if(gisReady||!window.google?.accounts?.id)return gisReady;
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,hd:SCHOOL,auto_select:false,use_fedcm_for_prompt:true,use_fedcm_for_button:true,
+    callback:r=>{close();warn('로그인 중…');auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(authErr)}});
+  return gisReady=true}
+const login=()=>{
+  dc.className='pi hand';dc.style.background='var(--yel)';
+  dc.innerHTML=`<h3>선생님 로그인</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 16px">학교 구글 계정(@${SCHOOL})으로 로그인해 주세요.</p>
+  <div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div><div class="err" id="lerr"></div>
+  <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
+  dlg.classList.add('on');dc.onclick=e=>{if(e.target.dataset.a==='x')close()};
+  if(GOOGLE_CLIENT_ID.startsWith('여기에')){$('#lerr').textContent='index.html의 GOOGLE_CLIENT_ID를 채워 주세요.';return}
+  const draw=(n=0)=>{if(initGis()){google.accounts.id.renderButton($('#gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'ko',width:260})}
+    else if(n<20)setTimeout(()=>draw(n+1),300);else $('#lerr').textContent='구글 로그인 버튼을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'};
+  draw();
+};
 const ready=firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith('여기에')&&window.firebase;
 if(location.protocol==='file:'){setTimeout(()=>warn('파일을 더블클릭해서 열면 로그인이 안 돼요. GitHub 주소(https://...github.io/...)로 열어 주세요.'),0)}
 if(!ready){local=true;warn('Firebase 설정 전이라 이 기기에만 저장됩니다. (index.html의 firebaseConfig를 채워 주세요)');loadLocal()}
