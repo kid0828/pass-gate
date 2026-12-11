@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>외출·조퇴증</title>
+<meta name="claude:search" content="고등학교 외출증·조퇴증 웹앱. 담임교사가 학번, 성명, 시간, 사유를 적고 서명하면 정문 지킴이가 오늘의 포스트잇을 눌러 확인 처리합니다. 코르크 게시판에 붙은 포스트잇처럼 보이며, 오늘의 출결을 학생별·반별로 모아 봅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE 교무실 게시판처럼 따뜻하고 손글씨 느낌, 하지만 업무용으로 또렷하게
+   IDEA 코르크 게시판에 붙은 포스트잇 — 메뉴도, 외출증도 모두 한 장의 메모
+   PICTURE 핀으로 꽂힌 포스트잇 더미 자체가 화면의 중심
+   COLOUR 코르크 갈색 바탕, 노랑·분홍·하늘·연두 포스트잇, 빨간 핀
+   TYPE Gaegu(손글씨) 제목·메모 + Noto Sans KR 본문 / LAYOUT 상단 바 + 포스트잇 그리드 */
+:root{color-scheme:light dark;--bg:light-dark(#c89b6d,#3b2a1e);--dot:light-dark(#b78857,#2f2117);--ink:#2b2118;--paper:light-dark(#fffdf7,#2a211a);--pink:#ffc4d6;--yel:#fff1a0;--sky:#bfe3ff;--grn:#c9efb4;--org:#ffd3a3;--pin:#d7322b;--bar:light-dark(#3a2a1f,#1c140e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(var(--dot) 1.2px,transparent 1.6px) 0 0/14px 14px;color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.hand{font-family:Gaegu,"Noto Sans KR",cursive}
+button,input,textarea,select{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--bar);color:#fff6e6;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);position:sticky;top:0;z-index:5;box-shadow:0 3px 10px #0004}
+header h1{margin:0;font-size:26px;font-weight:700;cursor:pointer}
+header .date{margin-left:auto;font-size:15px;opacity:.85}
+.back{background:#fff6e6;color:#3a2a1f;border:0;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600;cursor:pointer}
+.note{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#2b2118;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:30}
+.note.on{opacity:1}
+.warn{background:#fff1a0;color:#5a3d00;text-align:center;font-size:14px;padding:6px 12px}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 60px}
+.view{display:none}.view.on{display:block}
+.pi{position:relative;background:var(--yel);color:var(--ink);box-shadow:0 1px 1px #0002,4px 8px 14px #0003;border:0;text-align:left;cursor:pointer}
+.pi::before{content:"";position:absolute;top:-9px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a80,var(--pin) 55%,#7d120e);box-shadow:2px 3px 3px #0005}
+</style>
+<header><h1 class="hand" id="logo">외출·조퇴증</h1><button class="back" id="backBtn" hidden>← 처음으로</button><span class="date" id="today"></span></header>
+<div class="warn" id="warn" hidden></div>
+
+<main>
+<style>
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(24px,4vw,48px);margin-top:clamp(10px,4vh,50px)}
+.menu .pi{aspect-ratio:1;padding:34px 26px 24px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .2s}
+.menu .pi:nth-child(1){transform:rotate(-3deg);background:var(--yel)}
+.menu .pi:nth-child(2){transform:rotate(2deg);background:var(--pink)}
+.menu .pi:nth-child(3){transform:rotate(-1.5deg);background:var(--sky)}
+.menu .pi:hover,.menu .pi:focus-visible{transform:rotate(0) scale(1.04);outline:none}
+.menu b{font-size:clamp(36px,5vw,48px);line-height:1.05}
+.menu small{font-size:16px;color:#4b3b2c}
+.menu .cnt{font-size:22px;font-weight:700}
+.hello{color:#fff8ec;text-shadow:0 2px 4px #0006;font-size:clamp(30px,4vw,44px);line-height:1.1;margin:0}
+</style>
+<section class="view" id="v-home">
+  <h2 class="hello hand">무엇을 할까요?</h2>
+  <div class="menu">
+    <button class="pi hand" data-go="input"><b>학생출결입력</b><small>담임교사 · 외출증/조퇴증 작성과 서명</small></button>
+    <button class="pi hand" data-go="gate"><b>학생출결확인</b><span class="cnt" id="pendCnt">대기 0명</span><small>정문 지킴이 · 나가는 학생 확인</small></button>
+    <button class="pi hand" data-go="today"><b>오늘의 출결</b><span class="cnt" id="allCnt">오늘 0건</span><small>학생별 · 반별로 모아보기</small></button>
+  </div>
+</section>
+
+<style>
+.form{background:var(--yel);max-width:640px;margin:10px auto 0;padding:38px clamp(18px,4vw,40px) 30px;transform:rotate(-.6deg);cursor:default;background-image:repeating-linear-gradient(transparent 0 37px,#e6cf6a 37px 38px)}
+.form h2{font-size:40px;margin:0 0 6px;line-height:1.05}
+.kind{display:flex;gap:10px;margin:8px 0 14px}
+.kind label{flex:1;position:relative}
+.kind input{position:absolute;opacity:0}
+.kind span{display:block;text-align:center;padding:10px;border:2px solid #2b2118;border-radius:10px;font-weight:700;cursor:pointer;background:#fff8}
+.kind input:checked+span{background:#2b2118;color:#fff1a0}
+.kind input:focus-visible+span{outline:3px solid var(--pin)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.f{display:block;margin-bottom:12px}
+.f>span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.f input,.f textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid #8a7340;border-radius:8px;background:#fffdf0;color:#2b2118;min-height:44px}
+.f textarea{min-height:76px;resize:vertical}
+.f input:focus,.f textarea:focus{outline:3px solid #2b211855;border-color:#2b2118}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{border:1px solid #8a7340;background:#fff8;border-radius:20px;padding:4px 12px;font-size:14px;cursor:pointer;min-height:32px;color:#2b2118}
+.sig{border:2px dashed #2b2118;border-radius:10px;background:#fffdf0;position:relative;height:160px;touch-action:none}
+.sig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#a89060;font-size:24px;pointer-events:none}
+.sigbar{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:14px}
+.btn{border:0;border-radius:10px;padding:12px 20px;font-weight:700;min-height:48px;cursor:pointer;font-size:17px}
+.btn.main{background:#2b2118;color:#fff1a0;width:100%;margin-top:16px}
+.btn.lite{background:#fff8;color:#2b2118;border:1.5px solid #2b2118;padding:6px 12px;min-height:36px;font-size:14px}
+.err{color:#b3261e;font-weight:600;font-size:14px;min-height:20px;margin-top:6px}
+</style>
+<section class="view" id="v-input">
+  <form class="pi form" id="frm" novalidate>
+    <h2 class="hand">외출 · 조퇴증</h2>
+    <div class="kind">
+      <label><input type="radio" name="kind" value="외출" checked><span>외출</span></label>
+      <label><input type="radio" name="kind" value="조퇴"><span>조퇴</span></label>
+    </div>
+    <div class="row">
+      <label class="f"><span>학번 (예: 20315)</span><input id="sid" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+      <label class="f"><span>성명</span><input id="sname" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <label class="f"><span id="outLbl">외출 시간</span><input type="time" id="tout"></label>
+      <label class="f" id="backWrap"><span>복귀 예정 시간</span><input type="time" id="tback"></label>
+    </div>
+    <label class="f"><span>사유</span><textarea id="reason"></textarea>
+      <div class="chips" id="chips"></div></label>
+    <label class="f"><span>확인자 (담임교사 성명)</span><input id="tname" autocomplete="off"></label>
+    <div class="f"><span>담임교사 서명</span>
+      <div class="sig"><div class="ph hand" id="sigPh">여기에 서명해 주세요</div><canvas id="sig"></canvas></div>
+      <div class="sigbar"><span>손가락이나 마우스로 서명</span><button type="button" class="btn lite" id="sigClr">서명 지우기</button></div>
+    </div>
+    <div class="err" id="err"></div>
+    <button class="btn main" type="submit">저장하고 정문에 보내기</button>
+  </form>
+</section>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:18px}
+.top h2{margin:0;color:#fff8ec;text-shadow:0 2px 4px #0006;font-size:clamp(32px,4vw,44px);line-height:1.05}
+.top p{margin:0;color:#fff8ec;opacity:.9}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:30px 22px}
+.card{padding:26px 16px 14px;min-height:190px;display:flex;flex-direction:column;gap:2px;transition:transform .2s,opacity .35s}
+.card:nth-child(4n+1){transform:rotate(-2deg)}.card:nth-child(4n+2){transform:rotate(1.5deg)}.card:nth-child(4n+3){transform:rotate(-.8deg)}.card:nth-child(4n){transform:rotate(2.2deg)}
+.card:hover,.card:focus-visible{transform:scale(1.05);outline:none;z-index:2}
+.card.k-조퇴{background:var(--pink)}
+.card.done{background:#e4e0d6;opacity:.75}
+.card .sid{font-size:14px;font-weight:600;color:#5a4a3a}
+.card .nm{font-size:34px;font-weight:700;line-height:1.05}
+.card .tm{font-size:18px;font-weight:600;white-space:nowrap}
+.card .rs{font-size:15px;color:#4b3b2c;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:6px;background:#2b2118;color:#fff;align-self:flex-start}
+.card.gone{transform:translateY(-40px) rotate(12deg)!important;opacity:0}
+.empty{color:#fff8ec;font-size:28px;text-align:center;padding:60px 10px;text-shadow:0 2px 4px #0006}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.tabs button{border:0;border-radius:10px 10px 4px 4px;padding:10px 18px;min-height:44px;font-weight:700;cursor:pointer;background:#fff6e6cc;color:#3a2a1f}
+.tabs button[aria-selected=true]{background:var(--yel);box-shadow:0 4px 0 #2b2118}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+.stats span{background:#fff6e6;color:#3a2a1f;padding:4px 12px;border-radius:20px;font-size:14px;font-weight:600}
+.search{width:100%;max-width:320px;padding:10px 12px;border-radius:10px;border:0;font-size:16px;min-height:44px;margin-bottom:18px;background:#fff6e6;color:#2b2118}
+.cls{padding:28px 18px 16px;background:var(--sky)}
+.cls:nth-child(3n+2){background:var(--grn)}.cls:nth-child(3n){background:var(--org)}
+.cls h3{margin:0 0 6px;font-size:32px;line-height:1.05}
+.cls ul{list-style:none;margin:0;padding:0;font-size:15px}
+.cls li{display:flex;gap:6px;padding:4px 0;border-bottom:1px dashed #0003;align-items:baseline}
+.cls li .t{margin-left:auto;white-space:nowrap;font-size:13px}
+.ok{color:#1f7a3a;font-weight:700}.wait{color:#b3261e;font-weight:700}
+</style>
+<section class="view" id="v-gate">
+  <div class="top"><h2 class="hand">정문 확인</h2><p>포스트잇을 눌러 학생을 확인하고 내보내세요.</p></div>
+  <div class="board" id="gateBoard"></div>
+</section>
+
+<section class="view" id="v-today">
+  <div class="top"><h2 class="hand">오늘의 출결</h2><div class="stats" id="stats"></div></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="stu">학생별</button>
+    <button role="tab" aria-selected="false" data-tab="cls">반별</button>
+  </div>
+  <input class="search" id="q" placeholder="학번이나 이름으로 찾기">
+  <div class="board" id="todayBoard"></div>
+</section>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:20}
+.dlg.on{display:grid}
+.dlg .pi{width:min(440px,100%);cursor:default;padding:34px 24px 22px;max-height:92vh;overflow:auto}
+.dlg h3{margin:0;font-size:44px;line-height:1.05}
+.dlg dl{display:grid;grid-template-columns:6em 1fr;gap:6px 10px;margin:14px 0;font-size:16px}
+.dlg dt{font-weight:600;color:#5a4a3a}.dlg dd{margin:0}
+.dlg img{width:100%;max-height:110px;object-fit:contain;background:#fffdf0;border-radius:8px;border:1px solid #0002}
+.acts{display:flex;gap:10px;margin-top:16px}
+.acts .btn{flex:1}
+.btn.go{background:#1f7a3a;color:#fff;font-size:20px}
+.btn.no{background:#fff8;color:#2b2118;border:1.5px solid #2b2118}
+.btn.del{background:transparent;color:#b3261e;border:1.5px solid #b3261e;font-size:14px;min-height:40px}
+</style>
+<div class="dlg" id="dlg"><div class="pi" id="dlgCard" role="dialog" aria-modal="true"></div></div>
+<div class="note" id="note"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dKey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=(d=new Date())=>pad(d.getHours())+':'+pad(d.getMinutes());
+const TODAY=dKey();
+const W=['일','월','화','수','목','금','토'],nd=new Date();
+$('#today').textContent=`${nd.getMonth()+1}월 ${nd.getDate()}일 (${W[nd.getDay()]})`;
+const cls=sid=>sid&&sid.length>=3?`${sid[0]}학년 ${+sid.slice(1,3)}반`:'기타';
+const note=t=>{const n=$('#note');n.textContent=t;n.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>n.classList.remove('on'),2200)};
+
+/* ---------- 저장소: 공유 db, 안 되면 이 기기 ---------- */
+let rows=[],db=null,local=false;
+const LK='passes-'+TODAY;
+const loadLocal=()=>{try{rows=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){rows=[]}render()};
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(rows))}catch(e){}};
+function goLocal(msg){if(local)return;local=true;$('#warn').hidden=false;$('#warn').textContent=msg;loadLocal()}
+const timer=setTimeout(()=>goLocal('공유 저장소에 연결하지 못해 이 기기에만 저장됩니다.'),10000);
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);goLocal('로그인하지 않아 이 기기에만 저장됩니다. 정문과 공유하려면 로그인해 주세요.');return}
+  const take=snap=>{clearTimeout(timer);if(local)return;rows=snap.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.date===TODAY);render()};
+  try{db.collection('passes').where('date','==',TODAY).onSnapshot(take,()=>db.collection('passes').onSnapshot(take,()=>goLocal('저장소 오류로 이 기기에만 저장됩니다.')))}
+  catch(e){goLocal('저장소 오류로 이 기기에만 저장됩니다.')}
+})();
+async function put(r){
+  if(local){const i=rows.findIndex(x=>x.id===r.id);i<0?rows.push(r):rows[i]=r;saveLocal();render();return}
+  const {id,...data}=r;await db.doc('passes/'+id).set(data);
+}
+async function del(id){
+  if(local){rows=rows.filter(x=>x.id!==id);saveLocal();render();return}
+  await db.doc('passes/'+id).delete();
+}
+
+/* ---------- 화면 이동 ---------- */
+const views=['home','input','gate','today'];
+function show(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  views.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));$('#backBtn').hidden=v==='home';
+  if(v==='input'){sizeSig();if(!$('#tout').value)$('#tout').value=hm()}window.scrollTo(0,0)}
+addEventListener('hashchange',show);
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
+$('#backBtn').onclick=$('#logo').onclick=()=>location.hash='home';
+
+/* ---------- 입력 ---------- */
+const kindV=()=>document.querySelector('input[name=kind]:checked').value;
+const RS={'외출':['병원 진료','약국','은행 업무','가정 사정'],'조퇴':['병원 진료','몸살·발열','가정 사정','대회·행사 참가']};
+function syncKind(){const k=kindV();$('#outLbl').textContent=k==='조퇴'?'조퇴 시간':'외출 시간';$('#backWrap').style.visibility=k==='조퇴'?'hidden':'visible';
+  $('#chips').innerHTML=RS[k].map(s=>`<button type="button">${s}</button>`).join('')}
+document.querySelectorAll('input[name=kind]').forEach(r=>r.onchange=syncKind);syncKind();
+$('#chips').onclick=e=>{if(e.target.tagName==='BUTTON'){const t=$('#reason');t.value=t.value?t.value+', '+e.target.textContent:e.target.textContent}};
+$('#sid').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
+
+const cv=$('#sig'),cx=cv.getContext('2d');let inked=false,drawing=false;
+function sizeSig(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1;
+  if(cv.width===Math.round(r.width*d))return;cv.width=r.width*d;cv.height=r.height*d;cx.scale(d,d);cx.lineWidth=2.6;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#1a1a6e';inked=false;$('#sigPh').hidden=false}
+const ro=new ResizeObserver(sizeSig);ro.observe(cv);
+const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);cx.beginPath();cx.moveTo(...pt(e));inked=true;$('#sigPh').hidden=true};
+cv.onpointermove=e=>{if(!drawing)return;cx.lineTo(...pt(e));cx.stroke()};
+cv.onpointerup=cv.onpointercancel=()=>drawing=false;
+$('#sigClr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);inked=false;$('#sigPh').hidden=false};
+function sigData(){const o=document.createElement('canvas');o.width=300;o.height=110;const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,300,110);c.drawImage(cv,0,0,300,110);return o.toDataURL('image/jpeg',.7)}
+
+$('#frm').onsubmit=async e=>{e.preventDefault();const err=$('#err');
+  const r={kind:kindV(),sid:$('#sid').value.trim(),name:$('#sname').value.trim(),out:$('#tout').value,back:kindV()==='외출'?$('#tback').value:'',reason:$('#reason').value.trim(),teacher:$('#tname').value.trim()};
+  if(r.sid.length!==5)return err.textContent='학번 5자리를 입력해 주세요. (예: 20315)';
+  if(!r.name)return err.textContent='성명을 입력해 주세요.';
+  if(!r.out)return err.textContent='시간을 입력해 주세요.';
+  if(!r.reason)return err.textContent='사유를 입력해 주세요.';
+  if(!r.teacher)return err.textContent='확인자(담임교사) 성명을 입력해 주세요.';
+  if(!inked)return err.textContent='담임교사 서명이 필요합니다.';
+  err.textContent='';Object.assign(r,{sign:sigData(),date:TODAY,createdAt:hm(),status:'대기',id:TODAY+'-'+r.sid+'-'+Date.now().toString(36)});
+  try{await put(r);note(`${r.name} 학생 ${r.kind}증이 정문으로 전달되었습니다.`);
+    ['sid','sname','tback','reason'].forEach(i=>$('#'+i).value='');$('#tout').value=hm();$('#sigClr').click();$('#sid').focus()}
+  catch(x){err.textContent='저장하지 못했습니다. 이 페이지에 쓰기 권한이 있는지 확인해 주세요.'}
+};
+
+/* ---------- 포스트잇 ---------- */
+const timeTxt=r=>r.kind==='조퇴'?`${r.out} 조퇴`:`${r.out}${r.back?' ~ '+r.back:''}`;
+const card=r=>`<button class="pi card hand k-${r.kind}${r.status==='확인'?' done':''}" data-id="${esc(r.id)}">
+  <span class="tag">${esc(r.kind)}</span><span class="sid">${esc(r.sid)} · ${esc(cls(r.sid))}</span>
+  <span class="nm">${esc(r.name)}</span><span class="tm">${esc(timeTxt(r))}</span><span class="rs">${esc(r.reason)}</span>
+  ${r.status==='확인'?`<span class="ok">✓ ${esc(r.checkedAt)} 통과</span>`:''}</button>`;
+let tab='stu';
+function render(){
+  const sorted=[...rows].sort((a,b)=>(a.out||'').localeCompare(b.out||'')||a.sid.localeCompare(b.sid));
+  const pend=sorted.filter(r=>r.status!=='확인');
+  $('#pendCnt').textContent=`대기 ${pend.length}명`;$('#allCnt').textContent=`오늘 ${rows.length}건`;
+  $('#gateBoard').innerHTML=pend.length?pend.map(card).join(''):'<p class="empty hand" style="grid-column:1/-1">기다리는 학생이 없어요</p>';
+  const n=k=>rows.filter(r=>r.kind===k).length;
+  $('#stats').innerHTML=`<span>외출 ${n('외출')}</span><span>조퇴 ${n('조퇴')}</span><span>통과 ${rows.length-pend.length}</span><span>대기 ${pend.length}</span>`;
+  const q=$('#q').value.trim();const list=q?sorted.filter(r=>r.sid.includes(q)||r.name.includes(q)):sorted;
+  const tb=$('#todayBoard');
+  if(!list.length){tb.innerHTML=`<p class="empty hand" style="grid-column:1/-1">${q?'찾는 학생이 없어요':'오늘 처리된 출결이 아직 없어요'}</p>`;return}
+  if(tab==='stu'){tb.innerHTML=list.map(card).join('');return}
+  const g={};list.forEach(r=>(g[cls(r.sid)]??=[]).push(r));
+  tb.innerHTML=Object.keys(g).sort().map(k=>`<div class="pi cls hand"><h3>${esc(k)}</h3><p style="margin:0 0 6px;font-size:15px">외출 ${g[k].filter(r=>r.kind==='외출').length} · 조퇴 ${g[k].filter(r=>r.kind==='조퇴').length}</p><ul>${
+    g[k].sort((a,b)=>a.sid.localeCompare(b.sid)).map(r=>`<li data-id="${esc(r.id)}" style="cursor:pointer"><b>${esc(r.sid.slice(3))}번</b> ${esc(r.name)} <small>${esc(r.kind)}</small><span class="t ${r.status==='확인'?'ok':'wait'}">${r.status==='확인'?esc(r.checkedAt)+' 통과':'대기'}</span></li>`).join('')}</ul></div>`).join('');
+}
+$('#q').oninput=render;
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
+
+/* ---------- 상세 / 확인 ---------- */
+const dlg=$('#dlg'),dc=$('#dlgCard');
+function open(id,gate){const r=rows.find(x=>x.id===id);if(!r)return;
+  dc.className='pi hand'+(r.kind==='조퇴'?' k-조퇴':'');dc.style.background=r.kind==='조퇴'?'var(--pink)':'var(--yel)';
+  dc.innerHTML=`<span class="tag">${esc(r.kind)}증</span><h3>${esc(r.name)}</h3>
+  <dl style="font-family:'Noto Sans KR',sans-serif"><dt>학번</dt><dd>${esc(r.sid)} (${esc(cls(r.sid))})</dd><dt>${r.kind==='조퇴'?'조퇴 시간':'외출 시간'}</dt><dd>${esc(timeTxt(r))}</dd>
+  <dt>사유</dt><dd>${esc(r.reason)}</dd><dt>확인자</dt><dd>${esc(r.teacher)} 선생님</dd><dt>상태</dt><dd>${r.status==='확인'?`<span class="ok">${esc(r.checkedAt)} 정문 통과</span>`:'<span class="wait">정문 대기</span>'}</dd></dl>
+  ${/^data:image\/(png|jpeg);base64,/.test(r.sign||'')?`<img alt="담임교사 서명" src="${r.sign}">`:''}
+  <div class="acts">${gate&&r.status!=='확인'?'<button class="btn go" data-a="ok">확인 (통과)</button>':''}<button class="btn no" data-a="x">닫기</button></div>
+  ${gate?'':`<div class="acts"><button class="btn del" data-a="del">잘못 입력한 기록 삭제</button></div>`}`;
+  dlg.classList.add('on');dc.querySelector('[data-a]').focus();
+  dc.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+    if(a==='x')return close();
+    if(a==='del'){if(e.target.dataset.sure){await del(id).catch(()=>note('삭제하지 못했습니다.'));close();note('삭제했습니다.')}else{e.target.dataset.sure=1;e.target.textContent='한 번 더 누르면 삭제됩니다'}return}
+    if(a==='ok'){close();const el=document.querySelector(`#gateBoard [data-id="${CSS.escape(id)}"]`);el?.classList.add('gone');
+      setTimeout(async()=>{try{await put({...r,status:'확인',checkedAt:hm()});note(`${r.name} 학생 통과 확인`)}catch(x){el?.classList.remove('gone');note('저장하지 못했습니다.')}},350)}};
+}
+function close(){dlg.classList.remove('on')}
+dlg.onclick=e=>{if(e.target===dlg)close()};addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('#gateBoard').onclick=e=>{const c=e.target.closest('[data-id]');if(c)open(c.dataset.id,true)};
+$('#todayBoard').onclick=e=>{const c=e.target.closest('[data-id]');if(c)open(c.dataset.id,false)};
+show();render();
+}
+</script>
+</body>
+</html>
