@@ -219,11 +219,24 @@ const AUTH_MSG={
   'auth/network-request-failed':'로그인 실패: 인터넷 연결을 확인해 주세요.',
   'auth/invalid-api-key':'로그인 실패: index.html의 apiKey 값이 잘못되었어요.'
 };
-const authErr=e=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code))return;
+Object.assign(AUTH_MSG,{
+  'auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않아요.',
+  'auth/invalid-login-credentials':'이메일 또는 비밀번호가 맞지 않아요.',
+  'auth/wrong-password':'비밀번호가 맞지 않아요.',
+  'auth/user-not-found':'등록되지 않은 이메일이에요. Firebase → Authentication → 사용자에서 추가해 주세요.',
+  'auth/invalid-email':'이메일 형식이 올바르지 않아요.',
+  'auth/missing-password':'비밀번호를 입력해 주세요.',
+  'auth/too-many-requests':'여러 번 틀려서 잠시 막혔어요. 몇 분 뒤 다시 해 주세요.',
+  'auth/operation-not-allowed':'Firebase → Authentication → 로그인 방법에서 "이메일/비밀번호"를 사용 설정해 주세요.'
+});
+const authErr=e=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)){warn('로그인을 취소했어요.',['다시 로그인',login]);return}
   if(e.code==='auth/popup-blocked'){warn('브라우저가 로그인 창(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘을 눌러 "항상 허용"을 고른 뒤 다시 로그인을 눌러 주세요.',['다시 로그인',login]);return}
   warn(AUTH_MSG[e.code]||('로그인 실패: '+(e.code||e.message)),['다시 로그인',login])};
-const login=()=>{warn('구글 로그인 창을 여는 중… (새 창이 안 보이면 브라우저 팝업 차단을 확인하세요)');
-  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(authErr)};
+const SCHOOL='hyewon.sen.hs.kr';
+const isSchool=u=>!!u&&(u.email||'').toLowerCase().endsWith('@'+SCHOOL);
+const login=()=>{warn('학교 구글 계정 선택 창을 여는 중… (창이 안 보이면 팝업 차단을 확인하세요)');
+  const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({hd:SCHOOL,prompt:'select_account'});
+  auth.signInWithPopup(pv).catch(authErr)};
 const ready=firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith('여기에')&&window.firebase;
 if(location.protocol==='file:'){setTimeout(()=>warn('파일을 더블클릭해서 열면 로그인이 안 돼요. GitHub 주소(https://...github.io/...)로 열어 주세요.'),0)}
 if(!ready){local=true;warn('Firebase 설정 전이라 이 기기에만 저장됩니다. (index.html의 firebaseConfig를 채워 주세요)');loadLocal()}
@@ -232,11 +245,12 @@ else{
   const ub=$('#userBtn');ub.hidden=false;
   auth.onAuthStateChanged(u=>{
     if(unsub){unsub();unsub=null}
-    if(!u){rows=[];render();ub.textContent='구글 로그인';ub.onclick=login;if(!$('#warn').textContent.startsWith('로그인 실패'))warn('선생님 구글 계정으로 로그인해야 출결을 보고 입력할 수 있어요.',['로그인',login]);return}
+    if(!u){rows=[];render();ub.textContent='로그인';ub.onclick=login;if(!/계정이 아니에요|막았어요|로그인 실패|취소/.test($('#warn').textContent))warn(`학교 구글 계정(@${SCHOOL})으로 로그인해야 출결을 보고 입력할 수 있어요.`,['로그인',login]);return}
+    if(!isSchool(u)){const em=u.email;auth.signOut();warn(`${em} 은(는) 학교 계정이 아니에요. @${SCHOOL} 계정으로 로그인해 주세요.`,['학교 계정으로 로그인',login]);return}
     ub.textContent=(u.displayName||u.email)+' · 로그아웃';ub.onclick=()=>auth.signOut();warn('');
     unsub=fdb.collection('passes').where('date','==',TODAY).onSnapshot(
       snap=>{rows=snap.docs.map(d=>({...d.data(),id:d.id}));render()},
-      e=>warn(e.code==='permission-denied'?`${u.email} 계정은 등록되지 않았어요. 관리자에게 Firebase 규칙에 추가해 달라고 요청하세요.`:'데이터를 불러오지 못했습니다: '+e.code,['다른 계정으로 로그인',()=>auth.signOut().then(login)]));
+      e=>warn(e.code==='permission-denied'?`${u.email} 계정은 사용 권한이 없어요. Firebase 규칙을 확인해 주세요.`:'데이터를 불러오지 못했습니다: '+e.code,['다른 계정으로 로그인',()=>auth.signOut().then(login)]));
   });
 }
 async function put(r){
