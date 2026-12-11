@@ -220,7 +220,7 @@ const AUTH_MSG={
   'auth/invalid-api-key':'로그인 실패: index.html의 apiKey 값이 잘못되었어요.'
 };
 const authErr=e=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code))return;
-  if(e.code==='auth/popup-blocked'){warn('팝업이 막혀서 로그인 페이지로 이동합니다…');auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());return}
+  if(e.code==='auth/popup-blocked'){warn('브라우저가 로그인 창(팝업)을 막았어요. 주소창 오른쪽의 팝업 차단 아이콘을 눌러 "항상 허용"을 고른 뒤 다시 로그인을 눌러 주세요.',['다시 로그인',login]);return}
   warn(AUTH_MSG[e.code]||('로그인 실패: '+(e.code||e.message)),['다시 로그인',login])};
 const login=()=>{warn('구글 로그인 창을 여는 중… (새 창이 안 보이면 브라우저 팝업 차단을 확인하세요)');
   auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(authErr)};
@@ -228,7 +228,7 @@ const ready=firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith('여기에'
 if(location.protocol==='file:'){setTimeout(()=>warn('파일을 더블클릭해서 열면 로그인이 안 돼요. GitHub 주소(https://...github.io/...)로 열어 주세요.'),0)}
 if(!ready){local=true;warn('Firebase 설정 전이라 이 기기에만 저장됩니다. (index.html의 firebaseConfig를 채워 주세요)');loadLocal()}
 else{
-  firebase.initializeApp(firebaseConfig);fdb=firebase.firestore();auth=firebase.auth();auth.getRedirectResult().catch(authErr);
+  firebase.initializeApp(firebaseConfig);fdb=firebase.firestore();auth=firebase.auth();
   const ub=$('#userBtn');ub.hidden=false;
   auth.onAuthStateChanged(u=>{
     if(unsub){unsub();unsub=null}
