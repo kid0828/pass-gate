@@ -76,6 +76,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 6
 .f>span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .f input,.f textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid #8a7340;border-radius:8px;background:#fffdf0;color:#2b2118;min-height:44px}
 .f textarea{min-height:76px;resize:vertical}
+.f input[readonly]{background:#f3e7a6;border-style:dashed}
 .f input:focus,.f textarea:focus{outline:3px solid #2b211855;border-color:#2b2118}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips button{border:1px solid #8a7340;background:#fff8;border-radius:20px;padding:4px 12px;font-size:14px;cursor:pointer;min-height:32px;color:#2b2118}
@@ -105,7 +106,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 6
     </div>
     <label class="f"><span>사유</span><textarea id="reason"></textarea>
       <div class="chips" id="chips"></div></label>
-    <label class="f"><span>확인자 (담임교사 성명)</span><input id="tname" autocomplete="off"></label>
+    <label class="f"><span>확인자 (담임교사 성명)</span><input id="tname" autocomplete="off"><small id="tnameHint" style="font-size:13px;color:#5a4a3a"></small></label>
     <div class="f"><span>담임교사 서명</span>
       <div class="sig"><div class="ph hand" id="sigPh">여기에 서명해 주세요</div><canvas id="sig"></canvas></div>
       <div class="sigbar"><span>손가락이나 마우스로 서명</span><button type="button" class="btn lite" id="sigClr">서명 지우기</button></div>
@@ -257,7 +258,7 @@ const login=()=>{
     dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();if(a==='out')openOutside()};return}
   dc.className='pi hand';dc.style.background='var(--yel)';
   dc.innerHTML=`<h3>선생님 로그인</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 16px">학교 구글 계정(@${SCHOOL})으로 로그인해 주세요.</p>
-  <div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div><div class="err" id="lerr"></div>
+  <div id="gbtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light;background:transparent"></div><div class="err" id="lerr"></div>
   <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
   dlg.classList.add('on');dc.onclick=e=>{if(e.target.dataset.a==='x')close()};
   if(GOOGLE_CLIENT_ID.startsWith('여기에')){$('#lerr').textContent='index.html의 GOOGLE_CLIENT_ID를 채워 주세요.';return}
@@ -273,9 +274,10 @@ else{
   const ub=$('#userBtn');ub.hidden=false;
   auth.onAuthStateChanged(u=>{
     if(unsub){unsub();unsub=null}
-    if(!u){rows=[];render();ub.textContent='로그인';ub.onclick=login;if(!/계정이 아니에요|막았어요|로그인 실패|취소/.test($('#warn').textContent))warn(`학교 구글 계정(@${SCHOOL})으로 로그인해야 출결을 보고 입력할 수 있어요.`,['로그인',login]);return}
+    if(!u){rows=[];render();{const t=$('#tname');t.value='';t.readOnly=false;$('#tnameHint').textContent=''}ub.textContent='로그인';ub.onclick=login;if(!/계정이 아니에요|막았어요|로그인 실패|취소/.test($('#warn').textContent))warn(`학교 구글 계정(@${SCHOOL})으로 로그인해야 출결을 보고 입력할 수 있어요.`,['로그인',login]);return}
     if(!isSchool(u)){const em=u.email;auth.signOut();warn(`${em} 은(는) 학교 계정이 아니에요. @${SCHOOL} 계정으로 로그인해 주세요.`,['학교 계정으로 로그인',login]);return}
-    ub.textContent=(u.displayName||u.email)+' · 로그아웃';ub.onclick=()=>auth.signOut();warn('');
+    ub.textContent=(u.displayName||u.email)+' · 로그아웃';
+    {const nm=(u.displayName||'').replace(/\s*(선생님|교사|쌤)$/,'').trim();const t=$('#tname');t.value=nm;t.readOnly=!!nm;t.title=nm?'로그인한 계정의 이름이 자동으로 들어가요':'';$('#tnameHint').textContent=nm?'로그인한 학교 계정 이름이 자동으로 들어가요.':'계정에 이름이 없어서 직접 입력해 주세요.'}ub.onclick=()=>auth.signOut();warn('');
     unsub=fdb.collection('passes').where('date','==',TODAY).onSnapshot(
       snap=>{rows=snap.docs.map(d=>({...d.data(),id:d.id}));render()},
       e=>warn(e.code==='permission-denied'?`${u.email} 계정은 사용 권한이 없어요. Firebase 규칙을 확인해 주세요.`:'데이터를 불러오지 못했습니다: '+e.code,['다른 계정으로 로그인',()=>auth.signOut().then(login)]));
