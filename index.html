@@ -195,7 +195,7 @@ $('#today').textContent=`${nd.getMonth()+1}월 ${nd.getDate()}일 (${W[nd.getDay
 const cls=sid=>sid&&sid.length>=3?`${sid[0]}학년 ${+sid.slice(1,3)}반`:'기타';
 const note=t=>{const n=$('#note');n.textContent=t;n.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>n.classList.remove('on'),2200)};
 
-/* ---------- Firebase 설정: 아래 6줄을 내 Firebase 값으로 바꿔 주세요 ---------- */
+/* ---------- Firebase 설정 (pass-gate 프로젝트) ---------- */
 const firebaseConfig = {
   apiKey: "AIzaSyB-I1tTKbFXsWSvNrs_kjoxve9Q3gmgTlA",
   authDomain: "pass-gate-d3d0d.firebaseapp.com",
