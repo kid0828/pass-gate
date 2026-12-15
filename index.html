@@ -30,14 +30,16 @@ header .date{margin-left:auto;font-size:15px;opacity:.85}
 .note{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#2b2118;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:30}
 .note.on{opacity:1}
 .warn{background:#fff1a0;color:#5a3d00;text-align:center;font-size:14px;padding:8px 12px}
-#userBtn{font-size:13px;min-height:36px;padding:6px 10px}
-@media(max-width:600px){header .date{display:none}#userBtn{margin-left:auto}}
+#userBtn,#devBtn{font-size:13px;min-height:36px;padding:6px 10px}
+.code{font:800 44px/1 'Noto Sans KR',sans-serif;letter-spacing:.18em;text-align:center;background:#fffdf0;border:2px dashed #2b2118;border-radius:12px;padding:16px 0;margin:12px 0}
+.devs{list-style:none;padding:0;margin:10px 0 0;font-family:'Noto Sans KR',sans-serif;font-size:15px}.devs li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #0003}.devs li span{flex:1}
+@media(max-width:600px){header .date{display:none}#devBtn{margin-left:auto}#userBtn{margin-left:auto}#devBtn:not([hidden])+#userBtn{margin-left:0}}
 main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 60px}
 .view{display:none}.view.on{display:block}
 .pi{position:relative;background:var(--yel);color:var(--ink);box-shadow:0 1px 1px #0002,4px 8px 14px #0003;border:0;text-align:left;cursor:pointer}
 .pi::before{content:"";position:absolute;top:-9px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a80,var(--pin) 55%,#7d120e);box-shadow:2px 3px 3px #0005}
 </style>
-<header><h1 class="hand" id="logo">외출·조퇴증</h1><button class="back" id="backBtn" hidden>← 처음으로</button><span class="date" id="today"></span><button class="back" id="userBtn" hidden></button></header>
+<header><h1 class="hand" id="logo">외출·조퇴증</h1><button class="back" id="backBtn" hidden>← 처음으로</button><span class="date" id="today"></span><button class="back" id="devBtn" hidden>휴대폰 등록</button><button class="back" id="userBtn" hidden></button></header>
 <div class="warn" id="warn" hidden></div>
 
 <main>
@@ -255,14 +257,16 @@ const login=()=>{
     dc.innerHTML=`<h3>다른 브라우저로 열어 주세요</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 6px">카카오톡·네이버 같은 앱 안에서는 구글 로그인이 막혀 있어요. <b>Chrome</b>(아이폰은 <b>Safari</b>)으로 열어야 로그인할 수 있어요.</p>
     <p style="font-family:'Noto Sans KR',sans-serif;font-size:14px;margin:0 0 6px">버튼이 안 되면 화면 오른쪽 위(또는 아래) <b>⋮</b>·<b>공유</b> 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</p>
     <button class="btn main" data-a="out">${/iPhone|iPad/i.test(UA)?'주소 복사하기':'Chrome으로 열기'}</button>
+    <div style="border-top:1px dashed #0004;margin-top:16px;padding-top:12px;font-family:'Noto Sans KR',sans-serif"><b>휴대폰이라 구글 로그인이 안 되나요?</b><p style="font-size:14px;margin:4px 0 8px">등록 코드를 받아 PC에서 로그인한 선생님께 승인받으면, 이 휴대폰에서 계속 쓸 수 있어요.</p><button class="btn main" style="margin-top:0" data-a="pair">휴대폰 등록 코드 받기</button></div>
     <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
-    dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();if(a==='out')openOutside()};return}
+    dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();if(a==='out')openOutside();if(a==='pair')startPair()};return}
   dc.className='pi hand';dc.style.background='var(--yel)';
   dc.innerHTML=`<h3>선생님 로그인</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 16px">학교 구글 계정(@${SCHOOL})으로 로그인해 주세요.</p>
   <div id="gbtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light;background:transparent"></div><div class="err" id="lerr"></div>
   <p style="font-family:'Noto Sans KR',sans-serif;font-size:14px;margin:14px 0 6px;text-align:center">버튼이 눌러지지 않으면</p><button class="btn lite" style="width:100%;min-height:44px" data-a="alt">다른 방법으로 로그인</button>
+  <div style="border-top:1px dashed #0004;margin-top:16px;padding-top:12px;font-family:'Noto Sans KR',sans-serif"><b>휴대폰이라 구글 로그인이 안 되나요?</b><p style="font-size:14px;margin:4px 0 8px">등록 코드를 받아 PC에서 로그인한 선생님께 승인받으면, 이 휴대폰에서 계속 쓸 수 있어요.</p><button class="btn main" style="margin-top:0" data-a="pair">휴대폰 등록 코드 받기</button></div>
   <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
-  dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();
+  dlg.classList.add('on');dc.onclick=e=>{const a=e.target.dataset.a;if(a==='x')close();if(a==='pair')startPair();
     if(a==='alt'){const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({hd:SCHOOL,prompt:'select_account'});
       auth.signInWithPopup(pv).then(close).catch(x=>{if(x.code==='auth/popup-blocked'){$('#lerr').textContent='이 방법도 막혔어요. 화면을 새로고침한 뒤 위의 구글 버튼을 다시 눌러 주세요.'}else if(!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(x.code)){$('#lerr').textContent=AUTH_MSG[x.code]||('로그인 실패: '+x.code)}})}};
   if(GOOGLE_CLIENT_ID.startsWith('여기에')){$('#lerr').textContent='index.html의 GOOGLE_CLIENT_ID를 채워 주세요.';return}
@@ -276,16 +280,74 @@ if(!ready){local=true;warn('Firebase 설정 전이라 이 기기에만 저장됩
 else{
   firebase.initializeApp(firebaseConfig);fdb=firebase.firestore();auth=firebase.auth();
   const ub=$('#userBtn');ub.hidden=false;
-  auth.onAuthStateChanged(u=>{
-    if(unsub){unsub();unsub=null}
-    if(!u){rows=[];render();{const t=$('#tname');t.value='';t.readOnly=false;$('#tnameHint').textContent=''}ub.textContent='로그인';ub.onclick=login;if(!/계정이 아니에요|막았어요|로그인 실패|취소/.test($('#warn').textContent))warn(`학교 구글 계정(@${SCHOOL})으로 로그인해야 출결을 보고 입력할 수 있어요.`,['로그인',login]);return}
-    if(!isSchool(u)){const em=u.email;auth.signOut();warn(`${em} 은(는) 학교 계정이 아니에요. @${SCHOOL} 계정으로 로그인해 주세요.`,['학교 계정으로 로그인',login]);return}
-    ub.textContent=(u.displayName||u.email)+' · 로그아웃';
-    {const nm=(u.displayName||'').replace(/\s*(선생님|교사|쌤)$/,'').trim();const t=$('#tname');t.value=nm;t.readOnly=!!nm;t.title=nm?'로그인한 계정의 이름이 자동으로 들어가요':'';$('#tnameHint').textContent=nm?'로그인한 학교 계정 이름이 자동으로 들어가요.':'계정에 이름이 없어서 직접 입력해 주세요.'}ub.onclick=()=>auth.signOut();warn('');
+  let unsubDev=null;
+  const setName=nm=>{const t=$('#tname');t.value=nm;t.readOnly=!!nm;$('#tnameHint').textContent=nm?'로그인한 학교 계정 이름이 자동으로 들어가요.':'확인자 이름을 직접 입력해 주세요.'};
+  function startPasses(label,who){
+    ub.textContent=label+' · 로그아웃';ub.onclick=()=>auth.signOut();warn('');
+    if(unsub)unsub();
     unsub=fdb.collection('passes').where('date','==',TODAY).onSnapshot(
       snap=>{rows=snap.docs.map(d=>({...d.data(),id:d.id}));render()},
-      e=>warn(e.code==='permission-denied'?`${u.email} 계정은 사용 권한이 없어요. Firebase 규칙을 확인해 주세요.`:'데이터를 불러오지 못했습니다: '+e.code,['다른 계정으로 로그인',()=>auth.signOut().then(login)]));
+      e=>warn(e.code==='permission-denied'?`${who} 은(는) 사용 권한이 없어요. Firebase 규칙을 확인해 주세요.`:'데이터를 불러오지 못했습니다: '+e.code,['다시 로그인',()=>auth.signOut().then(login)]));
+  }
+  function showCode(u){
+    let code;try{code=localStorage.getItem('pairCode-'+u.uid)}catch(e){}
+    if(!code){code=String(Math.floor(100000+Math.random()*900000));try{localStorage.setItem('pairCode-'+u.uid,code)}catch(e){}}
+    fdb.collection('pairRequests').doc(code).set({uid:u.uid,at:Date.now(),ua:(navigator.userAgent.match(/\(([^)]+)\)/)||[,''])[1].slice(0,60)})
+      .catch(e=>warn('등록 코드를 만들지 못했어요: '+e.code+' (Firebase 규칙을 확인해 주세요)'));
+    dc.className='pi hand';dc.style.background='var(--yel)';
+    dc.innerHTML=`<h3>휴대폰 등록 코드</h3><p style="font-family:'Noto Sans KR',sans-serif;margin:10px 0 0">PC에서 학교 계정으로 로그인한 선생님께 이 코드를 알려 주세요. 위쪽 <b>휴대폰 등록</b> 버튼에 입력하면 이 화면이 자동으로 열려요.</p>
+    <div class="code">${code}</div><p style="font-family:'Noto Sans KR',sans-serif;font-size:14px;margin:0">승인을 기다리는 중… 이 화면을 닫지 말고 기다려 주세요.</p>
+    <div class="acts"><button class="btn no" data-a="cancel">취소</button></div>`;
+    dlg.classList.add('on');dc.onclick=e=>{if(e.target.dataset.a==='cancel'){close();auth.signOut()}};
+    warn(`휴대폰 등록 코드 ${code} 승인을 기다리는 중이에요.`,['코드 다시 보기',()=>showCode(u)]);
+  }
+  auth.onAuthStateChanged(u=>{
+    if(unsub){unsub();unsub=null}if(unsubDev){unsubDev();unsubDev=null}
+    $('#devBtn').hidden=true;
+    if(!u){rows=[];render();setName('');$('#tnameHint').textContent='';ub.textContent='로그인';ub.onclick=login;if(!/계정이 아니에요|막았어요|로그인 실패|취소|코드/.test($('#warn').textContent))warn(`학교 구글 계정(@${SCHOOL})으로 로그인해야 출결을 보고 입력할 수 있어요.`,['로그인',login]);return}
+    if(u.isAnonymous){
+      ub.textContent='로그아웃';ub.onclick=()=>auth.signOut();setName('');
+      unsubDev=fdb.collection('devices').doc(u.uid).onSnapshot(d=>{
+        if(d.exists){close();try{localStorage.removeItem('pairCode-'+u.uid)}catch(e){}if(!unsub)startPasses(d.data().name||'등록된 휴대폰','이 휴대폰');}
+        else{if(unsub){unsub();unsub=null;rows=[];render()}showCode(u)}
+      },()=>showCode(u));
+      return}
+    if(!isSchool(u)){const em=u.email;auth.signOut();warn(`${em} 은(는) 학교 계정이 아니에요. @${SCHOOL} 계정으로 로그인해 주세요.`,['학교 계정으로 로그인',login]);return}
+    setName((u.displayName||'').replace(/\s*(선생님|교사|쌤)$/,'').trim());
+    $('#devBtn').hidden=false;$('#devBtn').onclick=()=>devDialog(u);
+    startPasses(u.displayName||u.email,u.email);
   });
+  window.startPair=()=>{close();warn('등록 코드를 만드는 중…');auth.signInAnonymously().catch(e=>warn(e.code==='auth/operation-not-allowed'||e.code==='auth/admin-restricted-operation'?'Firebase → Authentication → 로그인 방법에서 "익명"을 사용 설정해 주세요.':'등록 코드를 만들지 못했어요: '+e.code))};
+  async function devDialog(u){
+    dc.className='pi hand';dc.style.background='var(--sky)';
+    dc.innerHTML=`<h3>휴대폰 등록</h3>
+    <form id="pf" novalidate style="font-family:'Noto Sans KR',sans-serif;margin-top:12px">
+      <label class="f"><span>휴대폰에 뜬 6자리 코드</span><input id="pc" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <label class="f"><span>이 휴대폰 이름</span><input id="pn" value="정문 휴대폰" autocomplete="off"></label>
+      <div class="err" id="perr"></div><button class="btn main" type="submit">승인하기</button></form>
+    <div style="font-family:'Noto Sans KR',sans-serif;margin-top:16px"><b>등록된 휴대폰</b><ul class="devs" id="dl"><li>불러오는 중…</li></ul></div>
+    <div class="acts"><button class="btn no" data-a="x">닫기</button></div>`;
+    dlg.classList.add('on');$('#pc').focus();
+    const list=async()=>{try{const q=await fdb.collection('devices').get();const ul=$('#dl');ul.innerHTML='';
+      if(q.empty){ul.innerHTML='<li>아직 없어요</li>';return}
+      q.docs.forEach(d=>{const x=d.data(),li=document.createElement('li'),sp=document.createElement('span');
+        sp.textContent=`${x.name||'휴대폰'} · ${x.by||''} · ${x.at?new Date(x.at).toLocaleDateString('ko-KR'):''}`;
+        const b=document.createElement('button');b.className='btn lite';b.textContent='해제';b.type='button';
+        b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더';return}await fdb.collection('devices').doc(d.id).delete();list()};
+        li.append(sp,b);ul.append(li)})}catch(e){$('#dl').innerHTML='';$('#dl').textContent='목록을 불러오지 못했어요: '+e.code}};
+    list();
+    dc.onclick=e=>{if(e.target.dataset.a==='x')close()};
+    $('#pc').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
+    $('#pf').onsubmit=async e=>{e.preventDefault();const code=$('#pc').value,er=$('#perr');er.textContent='';
+      if(code.length!==6)return er.textContent='6자리 코드를 입력해 주세요.';
+      try{const r=await fdb.collection('pairRequests').doc(code).get();
+        if(!r.exists)return er.textContent='코드를 찾을 수 없어요. 휴대폰 화면의 숫자를 다시 확인해 주세요.';
+        const {uid,at}=r.data();if(Date.now()-at>30*60*1000){await fdb.collection('pairRequests').doc(code).delete();return er.textContent='30분이 지난 코드예요. 휴대폰에서 코드를 다시 받아 주세요.'}
+        await fdb.collection('devices').doc(uid).set({name:$('#pn').value.trim()||'휴대폰',by:u.email,at:Date.now()});
+        await fdb.collection('pairRequests').doc(code).delete();
+        $('#pc').value='';note('휴대폰을 승인했어요.');list();
+      }catch(x){er.textContent='승인하지 못했어요: '+x.code}};
+  }
 }
 async function put(r){
   if(local){const i=rows.findIndex(x=>x.id===r.id);i<0?rows.push(r):rows[i]=r;saveLocal();render();return}

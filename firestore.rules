@@ -1,15 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 혜원 학교 구글 계정(@hyewon.sen.hs.kr)으로 로그인한 사람만
-    // 출결 기록을 보고 쓸 수 있습니다.
+
+    // 학교 구글 계정(@hyewon.sen.hs.kr)으로 로그인한 선생님
     function isSchool() {
       return request.auth != null
+        && ('email' in request.auth.token)
         && request.auth.token.email_verified == true
         && request.auth.token.email.matches('.*@hyewon[.]sen[.]hs[.]kr$');
     }
+
+    // 선생님이 PC에서 승인한 휴대폰
+    function isDevice() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/devices/$(request.auth.uid));
+    }
+
+    // 외출·조퇴 기록
     match /passes/{id} {
-      allow read, write: if isSchool();
+      allow read, write: if isSchool() || isDevice();
+    }
+
+    // 승인된 휴대폰 목록: 선생님만 추가·해제, 휴대폰은 자기 것만 확인
+    match /devices/{uid} {
+      allow read: if isSchool() || (request.auth != null && request.auth.uid == uid);
+      allow write: if isSchool();
+    }
+
+    // 휴대폰이 만든 등록 코드: 휴대폰은 자기 코드만 만들고, 선생님이 읽고 지움
+    match /pairRequests/{code} {
+      allow read, delete: if isSchool();
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid);
     }
   }
 }
